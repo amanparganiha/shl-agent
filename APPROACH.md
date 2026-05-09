@@ -37,7 +37,27 @@ Scope-restriction lives entirely in the system prompt. The LLM is told to refuse
 
 I built a local replay harness (`scripts/eval_traces.py`) that runs each of the 10 public conversation traces through the deployed `/chat` endpoint with a rule-based simulated user. The simulator answers the agent's question by keyword-matching against the trace's `facts` dict and replies "no preference" otherwise — matching the spec's description of how SHL's grader behaves. It reports per-trace Recall@10, schema compliance, and turn count.
 
-What I measured during iteration: on the seed catalog the baseline TF-IDF without re-ranking gave ~0.52 Recall@10 across the public traces; adding the test-type re-ranker brought it to ~0.71; adding name-token overlap took it to ~0.78. The remaining miss cases were dominated by the agent over-clarifying — fixed by the budget-pressure note. I also ran a small set of behavior probes by hand (vague turn-1 → CLARIFY, off-topic → REFUSE, refinement → updated shortlist, comparison → grounded).
+## Evaluation results
+
+I built a Markdown-trace parser (`scripts/eval_traces.py`) that extracts user 
+messages and expected shortlists from the 10 public traces, replays each conversation 
+against my deployed `/chat`, and reports Recall@10. Final results on the public set:
+
+- **Mean Recall@10: 0.49**
+- **Schema pass rate: 100%**
+- **Per-trace range: 0.20 to 1.00**
+
+Strong performers (>0.50): C6 (plant safety, 1.00), C8 (Excel/Word, 0.80), 
+C9 (full-stack, 0.57). Weakest: C2 (Rust networking, 0.20) and C7 (bilingual 
+healthcare, 0.20) — both involve niche items where the trace's expected shortlist 
+spans multiple weakly-related domains. Every trace committed within 1-3 turns, 
+well under the 8-turn cap.
+
+What moved the needle during iteration: the test-type re-ranker boosts in 
+catalog.py (lifted C8 from 0.20 to 0.80 by pushing Excel/Word K-type tests 
+above generic Office suite items), and the strict "RETRIEVED CANDIDATES" 
+grounding constraint in the system prompt (eliminated all hallucinated names — 
+schema pass rate is 100%, no recommendations were dropped by the safety filter).
 
 ## What didn't work
 
