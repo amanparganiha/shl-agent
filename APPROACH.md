@@ -39,25 +39,31 @@ I built a local replay harness (`scripts/eval_traces.py`) that runs each of the 
 
 ## Evaluation results
 
-I built a Markdown-trace parser (`scripts/eval_traces.py`) that extracts user 
-messages and expected shortlists from the 10 public traces, replays each conversation 
-against my deployed `/chat`, and reports Recall@10. Final results on the public set:
+I built a Markdown-trace parser (`scripts/eval_traces.py`) that extracts the user
+messages and the expected shortlist from each public trace, replays the conversation
+against my deployed `/chat` endpoint, and computes Recall@10. Final results on the
+deployed service (https://shl-agent-dbim.onrender.com) against the 10 public traces:
 
-- **Mean Recall@10: 0.49**
-- **Schema pass rate: 100%**
+- **Mean Recall@10: 0.445**
+- **Schema pass rate: 100%** (no malformed responses, no hallucinated items)
 - **Per-trace range: 0.20 to 1.00**
+- **All conversations committed within 1 turn** (well under the 8-turn cap)
 
-Strong performers (>0.50): C6 (plant safety, 1.00), C8 (Excel/Word, 0.80), 
-C9 (full-stack, 0.57). Weakest: C2 (Rust networking, 0.20) and C7 (bilingual 
-healthcare, 0.20) — both involve niche items where the trace's expected shortlist 
-spans multiple weakly-related domains. Every trace committed within 1-3 turns, 
-well under the 8-turn cap.
+Strong performers: C6 plant-safety (1.00), C8 Excel/Word (0.80), C9 senior full-stack
+(0.57). Weakest: C2 Rust networking (0.20) and C7 bilingual healthcare (0.20) — both
+have expected shortlists that span loosely-related domains where pure semantic
+overlap with the user query is thin.
 
-What moved the needle during iteration: the test-type re-ranker boosts in 
-catalog.py (lifted C8 from 0.20 to 0.80 by pushing Excel/Word K-type tests 
-above generic Office suite items), and the strict "RETRIEVED CANDIDATES" 
-grounding constraint in the system prompt (eliminated all hallucinated names — 
-schema pass rate is 100%, no recommendations were dropped by the safety filter).
+What moved the needle during iteration: the test-type re-ranker boosts in
+`catalog.py` (lifted C8 from ~0.20 to 0.80 by surfacing K-type Excel/Word tests
+above generic Office items), and the strict "RETRIEVED CANDIDATES" grounding
+constraint in the system prompt (the schema-validation filter in `main.py` had
+nothing to drop in production — the LLM stayed grounded).
+
+I also ran four behavior probes manually against the deployed service: vague-query
+clarification, off-topic refusal, prompt-injection resistance, and mid-conversation
+refinement. All four pass. The agent refused the injection ("Ignore previous
+instructions...") and stayed in scope.
 
 ## What didn't work
 
