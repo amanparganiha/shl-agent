@@ -72,7 +72,17 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
+@app.get("/")
+def root():
+    return {
+        "service": "SHL Assessment Recommender",
+        "version": "1.0.0",
+        "endpoints": {
+            "health": "GET /health",
+            "chat": "POST /chat",
+            "docs": "GET /docs"
+        }
+    }
 # ---------- Endpoints ----------
 
 @app.get("/health")
